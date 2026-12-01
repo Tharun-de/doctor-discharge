@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>City General Hospital · Patient Admission</title>
+  <meta name="description" content="Condition critical. Tap to begin treatment.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#0f766e">
+
+  <!-- Social preview (WhatsApp / Telegram / X). Keep the patient name in sync with CONFIG.patientName in script.js -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="City General Hospital">
+  <meta property="og:title" content="🏥 Urgent: Patient Dr. Patient admitted">
+  <meta property="og:description" content="Condition critical. Tap to begin treatment.">
+  <meta property="og:url" content="https://tharun-de.github.io/doctor-discharge/">
+  <meta property="og:image" content="https://tharun-de.github.io/doctor-discharge/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="City General Hospital patient monitor showing a flatline. Status: critical.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="🏥 Urgent: Patient Dr. Patient admitted">
+  <meta name="twitter:description" content="Condition critical. Tap to begin treatment.">
+  <meta name="twitter:image" content="https://tharun-de.github.io/doctor-discharge/og-image.png">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-logo" aria-hidden="true"></span>
+        <div class="brand-text">
+          <strong>City General Hospital</strong>
+          <span>Dept. of Friendship Medicine</span>
+        </div>
+      </div>
+      <div class="topbar-meta" aria-hidden="true">
+        <span class="live-dot"></span><span>EMR&nbsp;v4.2</span><span class="sep">·</span><span id="clock">--:--</span>
+      </div>
+    </div>
+  </header>
+
+  <nav class="steps" aria-label="Treatment progress">
+    <ol>
+      <li data-step="admission"><span class="step-num">1</span><span class="step-label">Admission</span></li>
+      <li data-step="vitals"><span class="step-num">2</span><span class="step-label">Vitals</span></li>
+      <li data-step="rx"><span class="step-num">3</span><span class="step-label">Rx</span></li>
+      <li data-step="discharge"><span class="step-num">4</span><span class="step-label">Discharge</span></li>
+    </ol>
+  </nav>
+
+  <main id="main" class="wrap">
+
+    <!-- 1. ADMISSION -->
+    <section class="screen is-active" id="screen-admission" aria-labelledby="h-admission">
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Form CGH-07 · Emergency admission</p>
+            <h1 id="h-admission" data-focus tabindex="-1">Patient Admission</h1>
+          </div>
+          <span class="badge badge-critical"><span class="pulse-dot"></span>Critical</span>
+        </div>
+
+        <dl class="chart-grid">
+          <div class="field"><dt>Patient</dt><dd data-fill id="f-name"></dd></div>
+          <div class="field"><dt>Patient ID</dt><dd data-fill class="mono">CGH-404-GHOST</dd></div>
+          <div class="field"><dt>Admitted on</dt><dd data-fill id="f-admitted"></dd></div>
+          <div class="field"><dt>Attending physician</dt><dd data-fill id="f-attending"></dd></div>
+          <div class="field field-wide">
+            <dt>Admitted for</dt>
+            <dd data-fill class="dx" id="f-dx">Acute Friend-Avoidance Syndrome</dd>
+          </div>
+        </dl>
+
+        <fieldset class="symptoms">
+          <legend>Presenting symptoms</legend>
+          <ul id="symptom-list" class="check-list"></ul>
+        </fieldset>
+
+        <div class="severity">
+          <div class="severity-row">
+            <span class="severity-label">Severity</span>
+            <strong class="severity-value">CRITICAL</strong>
+          </div>
+          <div class="meter" role="img" aria-label="Severity meter at 96 percent"><span style="--v: 96%"></span></div>
+          <p class="severity-note">Prognosis: excellent, <em>if</em> treated with one (1) meeting.</p>
+        </div>
+
+        <div class="actions">
+          <button type="button" class="btn btn-primary btn-lg" data-go="vitals">View vitals <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. VITALS -->
+    <section class="screen" id="screen-vitals" aria-labelledby="h-vitals" hidden>
+      <div class="card">
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Bed 7 · ICU (Intensive Chai Unit)</p>
+            <h2 id="h-vitals" data-focus tabindex="-1">Friendship vitals: <span id="vitals-status" class="status status-critical">CRITICAL</span></h2>
+          </div>
+          <button type="button" class="sound-toggle" id="sound-toggle" aria-pressed="false">
+            <span class="sound-icon" aria-hidden="true">🔇</span><span class="sound-text">Sound off</span>
+          </button>
+        </div>
+
+        <div class="monitor" id="monitor">
+          <div class="monitor-top">
+            <span>II · 25&nbsp;mm/s</span>
+            <span id="mon-alarm" class="alarm">● ASYSTOLE</span>
+          </div>
+          <canvas id="ecg" role="img" aria-label="Heart monitor trace"></canvas>
+          <div class="readouts">
+            <div class="readout readout-hr"><span>HR</span><strong id="hr">72</strong><small>bpm</small></div>
+            <div class="readout"><span>Replies</span><strong>0.2</strong><small>/day</small></div>
+            <div class="readout"><span>Patience</span><strong>3</strong><small>%</small></div>
+            <div class="readout"><span>Last seen</span><strong id="lastseen-days">--</strong><small>days</small></div>
+          </div>
+        </div>
+
+        <p class="vitals-msg" id="vitals-msg" role="status" aria-live="polite">Pulse fading… friendship flatlining.</p>
+
+        <div class="actions center">
+          <button type="button" class="btn btn-resus" id="resus-btn">⚡ Tap to resuscitate</button>
+          <button type="button" class="btn btn-primary btn-lg" id="to-rx" data-go="rx" hidden>Start treatment <span aria-hidden="true">→</span></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. PRESCRIPTION -->
+    <section class="screen" id="screen-rx" aria-labelledby="h-rx" hidden>
+      <div class="rx-pad">
+        <div class="rx-head">
+          <div>
+            <h2 id="h-rx" data-focus tabindex="-1">Prescription</h2>
+            <p class="rx-doc">Dr. <span class="js-friend">Tharun</span> · MBBS (Master of Being a Brilliant Sidekick)</p>
+          </div>
+          <div class="rx-reg mono">Reg. No.<br>FRND-2014</div>
+        </div>
+        <div class="rx-meta">
+          <p>Patient: <span class="hand" id="rx-name"></span></p>
+          <p>Date: <span class="hand" id="rx-date"></span></p>
+        </div>
+        <div class="rx-body">
+          <span class="rx-symbol" aria-hidden="true">℞</span>
+          <ol class="rx-lines hand">
+            <li>1× meeting with <span class="js-friend">Tharun</span></li>
+            <li>Duration: 2 hours</li>
+            <li>Dosage: chai + gossip</li>
+            <li>Refills: unlimited</li>
+            <li class="rx-warn">Take ASAP. Do not skip.</li>
+          </ol>
+        </div>
+
+        <div class="rx-sign">
+          <p class="sig-label" id="sig-label">Patient signature <span>(sign with your finger or mouse)</span></p>
+          <div class="sig-box">
+            <canvas id="sig" role="img" aria-labelledby="sig-label"></canvas>
+            <span class="sig-hint" id="sig-hint" aria-hidden="true">Sign here ✍️</span>
+            <span class="sig-x" aria-hidden="true">✕</span>
+          </div>
+          <div class="sig-actions">
+            <button type="button" class="btn-link" id="sig-clear">Clear</button>
+            <span id="sig-status" class="sig-status" role="status" aria-live="polite">Unsigned</span>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" class="btn btn-primary btn-lg" id="to-discharge" data-go="discharge" disabled>Accept prescription <span aria-hidden="true">→</span></button>
+        <p class="hint" id="rx-hint">Signature required. The pharmacy is very strict.</p>
+        <button type="button" class="btn-link sig-alt" id="sig-alt">Can't draw? Sign with a tap</button>
+      </div>
+    </section>
+
+    <!-- 4. DISCHARGE PAPERS -->
+    <section class="screen" id="screen-discharge" aria-labelledby="h-discharge" hidden>
+      <form class="card" id="booking" novalidate>
+        <div class="card-head">
+          <div>
+            <p class="eyebrow">Form CGH-99 · Discharge papers</p>
+            <h2 id="h-discharge" data-focus tabindex="-1">Book your follow-up</h2>
+            <p class="lede">To be discharged, book your follow-up appointment.</p>
+          </div>
+        </div>
+
+        <div class="banner" id="autobook-banner" role="status" hidden></div>
+
+        <fieldset class="form-section">
+          <legend><span class="num">1</span>Follow-up date</legend>
+          <div class="cal" id="cal">
+            <div class="cal-head">
+              <button type="button" class="cal-nav" id="cal-prev" aria-label="Previous month">‹</button>
+              <h3 id="cal-title" aria-live="polite"></h3>
+              <button type="button" class="cal-nav" id="cal-next" aria-label="Next month">›</button>
+            </div>
+            <div class="cal-week" aria-hidden="true"><span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span></div>
+            <div class="cal-grid" id="cal-grid"></div>
+            <div class="cal-legend">
+              <span><i class="lg lg-free"></i>Free</span>
+              <span><i class="lg lg-sel"></i>Selected</span>
+              <span><i class="lg lg-busy"></i>“Surgery / OPD / On call” <em>(allegedly)</em></span>
+            </div>
+          </div>
+          <p class="picked" id="picked-date" aria-live="polite"></p>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend><span class="num">2</span>Time</legend>
+          <div class="chips" id="time-chips"></div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend><span class="num">3</span>Treatment plan</legend>
+          <div class="chips" id="plan-chips"></div>
+        </fieldset>
+
+        <div class="form-section">
+          <label class="label" for="note"><span class="num">4</span>Reason for delay (doctor's excuse) <span class="opt">optional</span></label>
+          <textarea id="note" name="note" rows="2" maxlength="200" placeholder="e.g. 36-hour shift, then slept for 36 more"></textarea>
+        </div>
+
+        <!-- Honeypot: humans never see or fill this -->
+        <div class="hp" aria-hidden="true">
+          <label for="hp-field">Leave this empty</label>
+          <input type="text" id="hp-field" name="company" tabindex="-1" autocomplete="off">
+        </div>
+
+        <div class="form-error" id="form-error" role="alert" tabindex="-1" hidden></div>
+
+        <div class="actions form-actions">
+          <button type="submit" class="btn btn-primary btn-lg" id="submit-btn">Sign discharge and book</button>
+          <span class="duty-slot" id="duty-slot"><button type="button" class="btn btn-ghost" id="duty-btn">I'm on duty</button></span>
+        </div>
+      </form>
+    </section>
+
+    <!-- 5. DISCHARGED -->
+    <section class="screen" id="screen-done" aria-labelledby="h-done" hidden>
+      <div class="card done-card" id="done-card">
+        <div class="stamp-wrap"><div class="stamp" id="stamp" aria-hidden="true">Discharged</div></div>
+        <h2 id="h-done" data-focus tabindex="-1">Patient discharged</h2>
+        <p class="summary" id="summary"></p>
+        <dl class="summary-grid" id="summary-grid"></dl>
+        <p class="send-status" id="send-status" role="status" aria-live="polite"></p>
+        <div class="actions stack">
+          <button type="button" class="btn btn-primary btn-lg" id="ics-btn">📅 Download to my calendar</button>
+          <a class="btn btn-secondary" id="gcal-link" href="#" target="_blank" rel="noopener">Add to Google Calendar</a>
+          <a class="btn btn-whatsapp btn-lg" id="wa-link" href="#" target="_blank" rel="noopener">Tell <span class="js-friend">Tharun</span> on WhatsApp</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    Discharge approved by <span class="js-friend">Tharun</span> · Hospital policy: no ghosting <span class="muted">(not really)</span>
+  </footer>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="script.js"></script>
+</body>
+</html>
