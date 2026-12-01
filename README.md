@@ -5,8 +5,8 @@ A prank "hospital" site: the patient is admitted for *Acute Friend-Avoidance Syn
 Pure static: `index.html`, `style.css`, `script.js`. No build step. Hosted on GitHub Pages.
 
 ## Edit
-- **All settings** (name, last-met date, WhatsApp number, tone, times, plans, Telegram) live in the `CONFIG` object at the top of `script.js`.
-- **The WhatsApp preview title** is in the `<meta property="og:title">` and `<meta name="twitter:title">` tags in `index.html`. Keep the name in sync with `CONFIG.patientName`.
+- **All settings** (name, last-met date, tone, times, plans, Telegram) live in the `CONFIG` object at the top of `script.js`.
+- **The link preview title** is in the `<meta property="og:title">` and `<meta name="twitter:title">` tags in `index.html`. Keep the name in sync with `CONFIG.patientName`.
 - Test the 60-second "auto-booked" banner faster by adding `?autobook=3` to the URL (3 seconds).
 
 ## Telegram

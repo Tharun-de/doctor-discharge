@@ -23,7 +23,6 @@
   --gold: #ffb35c;
   --sun-1: #ff5e62;
   --sun-3: #ffd56b;
-  --wa: #25d366;
   --sunset: linear-gradient(90deg, var(--sun-1), var(--gold) 60%, var(--sun-3));
   --font-display: "Big Shoulders Display", "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
   --font-body: "Instrument Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -176,8 +175,6 @@ button, input, textarea { font: inherit; color: inherit; }
 .btn-primary:hover:not(:disabled) { background: var(--red-hot); box-shadow: 0 14px 34px -10px var(--red-glow); }
 .btn-secondary, .btn-ghost { background: transparent; color: var(--text); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .3); }
 .btn-secondary:hover, .btn-ghost:hover { box-shadow: inset 0 0 0 1.5px #fff; background: rgba(255, 255, 255, .05); }
-.btn-whatsapp { background: var(--wa); color: #06210f; box-shadow: 0 10px 30px -12px rgba(37, 211, 102, .6); }
-.btn-whatsapp:hover { background: #38e07a; }
 .btn-link {
   appearance: none; background: none; border: 0; padding: 10px 4px; min-height: 44px;
   color: var(--muted); font: 600 13px/1 var(--font-body); letter-spacing: .08em; text-transform: uppercase;

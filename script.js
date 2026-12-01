@@ -1,14 +1,13 @@
 /* =====================================================================
    CONFIG — everything you might want to change lives here.
    After editing, also update the <meta og:title / twitter:title> tags
-   in index.html so the WhatsApp preview shows the right name.
+   in index.html so link previews show the right name.
    ===================================================================== */
 const CONFIG = {
-  patientName: "Dr. Patient",            // her name, e.g. "Dr. Ananya"
+  patientName: "Dr",                     // her name
   friendName: "Tharun",                  // you
-  lastMetDate: "2026-10-01",             // YYYY-MM-DD, date you last met
-  whatsappNumber: "91XXXXXXXXXX",        // your number: country code + number, no "+"
-  tone: 3,                               // 1 (soft) … 5 (full chaos)
+  lastMetDate: "never",                  // YYYY-MM-DD, or "never"
+  tone: 5,                               // 1 (soft) … 5 (full chaos)
 
   // Telegram bot — paste real values here (see README). Leave as-is to disable.
   telegramBotToken: "PASTE_YOUR_BOT_TOKEN_HERE",
@@ -154,7 +153,7 @@ const CONFIG = {
       "Replies in 3–5 business days",
       "Ghosting (recurrent, unprovoked)",
       "Says “busy busy” to everything",
-      `Last seen with friend <strong>${daysText} ago</strong>`,
+      /^never$/i.test(String(CONFIG.lastMetDate)) ? "Last seen with friend: <strong>never</strong>" : `Last seen with friend <strong>${daysText} ago</strong>`,
     ];
     if (CONFIG.tone >= 4) symptoms.push("Leaves messages on “seen” with zero remorse");
     if (CONFIG.tone >= 5) symptoms.push("Claims to be “on call” for 11 months straight");
@@ -862,8 +861,8 @@ const CONFIG = {
     s.textContent = {
       ok: `📟 ${CONFIG.friendName} has been paged. No take-backs.`,
       pending: "📟 Paging Dr. " + CONFIG.friendName + "…",
-      failed: `📟 Pager is down. Use the WhatsApp button below so ${CONFIG.friendName} knows.`,
-      "not-configured": `Tap “Tell ${CONFIG.friendName} on WhatsApp” to make it official.`,
+      failed: `📟 Pager is down. Screenshot this and send it to ${CONFIG.friendName}.`,
+      "not-configured": `Screenshot this and send it to ${CONFIG.friendName} to make it official.`,
       skipped: "",
     }[o] || "";
   }
@@ -882,7 +881,6 @@ const CONFIG = {
       .map(([k], i) => `<div class="${i === 4 ? "wide" : ""}"><dt>${k}</dt><dd></dd></div>`).join("");
     $$("#summary-grid dd").forEach((dd, i) => (dd.textContent = rows[i][1])); // textContent = no HTML injection from the note
     setSendStatus(outcome);
-    $("#wa-link").href = whatsappURL(b);
     $("#gcal-link").href = googleCalURL(b);
     go("done");
     const stamp = $("#stamp");
@@ -976,23 +974,6 @@ const CONFIG = {
     toast("Appointment saved. The calendar is now your doctor.");
   });
 
-  /* ---------- WhatsApp ---------- */
-  function whatsappText(b) {
-    return [
-      `🏥 Discharge papers signed by ${b.name}`,
-      `📅 ${fmtLong(b.date)}`,
-      `⏰ ${b.time.label}`,
-      `${b.plan.emoji} ${b.plan.label}`,
-      b.note ? `📝 Excuse: ${b.note}` : "",
-      "No take-backs. 🤝",
-    ].filter(Boolean).join("\n");
-  }
-  function whatsappURL(b) {
-    const num = String(CONFIG.whatsappNumber).replace(/\D/g, "");
-    const base = isPlaceholder(CONFIG.whatsappNumber) || num.length < 8 ? "https://wa.me/" : `https://wa.me/${num}`;
-    return `${base}?text=${encodeURIComponent(whatsappText(b))}`;
-  }
-
   /* ---------- confetti (no library) ---------- */
   function confetti() {
     const c = $("#confetti");
@@ -1046,5 +1027,5 @@ const CONFIG = {
   $$(".steps li")[0].setAttribute("aria-current", "step");
 
   // Small hook for automated tests (harmless in production)
-  window.__discharge = { CONFIG, state, go, buildICS, whatsappURL, googleCalURL, telegramText, nextSaturday, applyDefaultSlot };
+  window.__discharge = { CONFIG, state, go, buildICS, googleCalURL, telegramText, nextSaturday, applyDefaultSlot };
 })();
