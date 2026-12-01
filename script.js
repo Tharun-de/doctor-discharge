@@ -199,20 +199,8 @@ const CONFIG = {
   }
   initAdmission();
 
-  // Friendship HP: 10 pixel hearts, only half of one left
-  const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
-  function heartSVG(kind) { // kind: full | half | empty
-    let out = "", body = "";
-    HEART.forEach((row, y) => [...row].forEach((c, x) => {
-      if (c !== "X") return;
-      for (const [dx, dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) out += `<rect x="${x + 1 + dx}" y="${y + 1 + dy}" width="1" height="1"/>`;
-      const fill = kind === "full" || (kind === "half" && x < 3) ? "#e8434b" : "#5b4d72";
-      body += `<rect x="${x + 1}" y="${y + 1}" width="1" height="1" fill="${fill}"/>`;
-    }));
-    const shine = kind === "empty" ? "" : `<rect x="2" y="2" width="1" height="1" fill="#ffd1d3"/>`;
-    return `<svg viewBox="0 0 9 8" class="${kind === "half" ? "low" : ""}" aria-hidden="true"><g fill="#17122a">${out}</g>${body}${shine}</svg>`;
-  }
-  $("#hearts").innerHTML = heartSVG("half") + Array.from({ length: 9 }, () => heartSVG("empty")).join("");
+  // Friendship HP bar: fills to 0.5/10 once the card has settled
+  requestAnimationFrame(() => setTimeout(() => $("#hp-track").classList.add("is-in"), 60));
 
   /* =====================================================================
      2. VITALS — ECG monitor
@@ -221,29 +209,34 @@ const CONFIG = {
     canvas: $("#ecg"),
     ctx: null, w: 0, h: 0, dpr: 1,
     mode: "dying", // dying -> flat -> normal
-    modeTime: 0, phase: 0, x: 0, lastY: null, raf: 0, lastTs: 0, speed: 37, // canvas px per second
+    modeTime: 0, phase: 0, x: 0, lastY: null, raf: 0, lastTs: 0, speed: 120, // CSS px per second
     started: false,
   };
   let audio = null;
   let soundOn = false;
   let flatTone = null;
 
-  const ECG_PX = 3; // each canvas pixel = 3 CSS pixels
+  const ECG_GREEN = "#2fd27a", ECG_RED = "#ff2b1c";
   function sizeECG() {
     const c = ecg.canvas;
     const r = c.getBoundingClientRect();
     if (!r.width) return;
-    c.width = Math.max(1, Math.round(r.width / ECG_PX));
-    c.height = Math.max(1, Math.round(r.height / ECG_PX));
-    ecg.w = c.width; ecg.h = c.height;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    c.width = Math.round(r.width * dpr);
+    c.height = Math.round(r.height * dpr);
+    ecg.w = r.width; ecg.h = r.height; ecg.dpr = dpr;
     ecg.ctx = c.getContext("2d");
+    ecg.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ecg.ctx.lineWidth = 2.2;
+    ecg.ctx.lineJoin = "round";
+    ecg.ctx.lineCap = "round";
     ecg.x = 0; ecg.lastY = null;
     if (reduced()) drawStaticECG();
   }
-  // Fill one pixel column between two y values: crisp, blocky trace
-  function plotCol(x, y0, y1) {
-    const a = Math.round(Math.min(y0, y1)), b = Math.round(Math.max(y0, y1));
-    ecg.ctx.fillRect(Math.floor(x), a, 1, b - a + 1);
+  function traceStyle(ctx, color) {
+    ctx.strokeStyle = color;
+    ctx.shadowColor = color;
+    ctx.shadowBlur = 8;
   }
 
   const gauss = (p, mu, sig, amp) => amp * Math.exp(-((p - mu) ** 2) / (2 * sig * sig));
@@ -280,16 +273,29 @@ const CONFIG = {
     const ctx = ecg.ctx;
     const subs = Math.max(1, Math.ceil(dt / 0.002)); // 2 ms samples so sharp R-waves are never skipped
     const dx = (ecg.speed * dt) / subs;
+    const startX = ecg.x;
+    // erase a gap ahead of the sweep
+    ctx.save(); ctx.shadowBlur = 0;
+    ctx.clearRect(startX + 1, 0, ecg.speed * dt + 18, ecg.h);
+    ctx.restore();
+    traceStyle(ctx, ecg.mode === "flat" ? ECG_RED : ECG_GREEN);
+    ctx.beginPath();
+    let started = false;
     for (let i = 0; i < subs; i++) {
       const v = sample(dt / subs);
       const nx = ecg.x + dx;
       const ny = yFor(v);
-      ctx.clearRect(Math.floor(nx) + 1, 0, 6, ecg.h); // erase ahead of the sweep
-      ctx.fillStyle = ecg.mode === "flat" ? "#ff6b73" : "#5dff8f";
-      plotCol(nx, ecg.lastY == null ? ny : ecg.lastY, ny);
+      if (!started) { ctx.moveTo(ecg.x, ecg.lastY == null ? ny : ecg.lastY); started = true; }
+      ctx.lineTo(nx, ny);
       ecg.x = nx; ecg.lastY = ny;
-      if (ecg.x >= ecg.w) { ecg.x = 0; ecg.lastY = null; ctx.clearRect(0, 0, 7, ecg.h); }
+      if (ecg.x >= ecg.w) {
+        ctx.stroke();
+        ecg.x = 0; ecg.lastY = null;
+        ctx.save(); ctx.shadowBlur = 0; ctx.clearRect(0, 0, 20, ecg.h); ctx.restore();
+        ctx.beginPath(); started = false;
+      }
     }
+    ctx.stroke();
     updateReadout();
   }
 
@@ -298,17 +304,15 @@ const CONFIG = {
     if (!ctx) return;
     ctx.clearRect(0, 0, ecg.w, ecg.h);
     const saveMode = ecg.mode, saveT = ecg.modeTime, savePh = ecg.phase;
-    ctx.fillStyle = saveMode === "normal" ? "#5dff8f" : "#ff6b73";
-    const sub = 6, dt = 1 / ecg.speed / sub;
+    traceStyle(ctx, saveMode === "normal" ? ECG_GREEN : ECG_RED);
+    const step = 0.5, dt = step / ecg.speed;
     if (saveMode !== "normal") { ecg.mode = "dying"; ecg.modeTime = 0; ecg.phase = 0; }
-    let last = null;
-    for (let x = 0; x < ecg.w; x++) {
-      for (let k = 0; k < sub; k++) {
-        const y = yFor(ecg.mode === "flat" ? 0 : sampleStatic(dt));
-        plotCol(x, last == null ? y : last, y);
-        last = y;
-      }
+    ctx.beginPath();
+    for (let x = 0; x <= ecg.w; x += step) {
+      const y = yFor(ecg.mode === "flat" ? 0 : sampleStatic(dt));
+      if (x === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
     }
+    ctx.stroke();
     ecg.mode = saveMode; ecg.modeTime = saveT; ecg.phase = savePh;
     updateReadout();
   }
@@ -444,7 +448,7 @@ const CONFIG = {
      ===================================================================== */
   const sig = { canvas: $("#sig"), ctx: null, w: 0, drawing: false, last: null, length: 0 };
 
-  const SIG_PX = 3; // chunky pixel ink
+  const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#edeae3";
   function sizeSig() {
     const c = sig.canvas;
     const r = c.getBoundingClientRect();
@@ -452,30 +456,39 @@ const CONFIG = {
     // Keep any existing ink when the width changes
     let snapshot = null;
     if (sig.length && c.width) { snapshot = document.createElement("canvas"); snapshot.width = c.width; snapshot.height = c.height; snapshot.getContext("2d").drawImage(c, 0, 0); }
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     sig.w = Math.round(r.width);
-    c.width = Math.max(1, Math.round(r.width / SIG_PX));
-    c.height = Math.max(1, Math.round(r.height / SIG_PX));
+    c.width = Math.round(r.width * dpr);
+    c.height = Math.round(r.height * dpr);
     sig.ctx = c.getContext("2d");
-    sig.ctx.imageSmoothingEnabled = false;
-    sig.ctx.fillStyle = "#2d4ea8";
     if (snapshot) sig.ctx.drawImage(snapshot, 0, 0);
+    sig.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sig.ctx.strokeStyle = sig.ctx.fillStyle = inkColor();
+    sig.ctx.lineWidth = 2.6;
+    sig.ctx.lineCap = "round";
+    sig.ctx.lineJoin = "round";
   }
   const sigPoint = (e) => {
     const r = sig.canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) / SIG_PX, y: (e.clientY - r.top) / SIG_PX };
+    return { x: e.clientX - r.left, y: e.clientY - r.top };
   };
+  // Smooth ink: quadratic curves through the midpoints of successive points
   function inkLine(a, b) {
-    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
-    for (let i = 0; i <= n; i++) {
-      const x = Math.round(a.x + ((b.x - a.x) * i) / n), y = Math.round(a.y + ((b.y - a.y) * i) / n);
-      sig.ctx.fillRect(x, y, 1, 1);
-    }
+    const ctx = sig.ctx;
+    if (a === b) { ctx.beginPath(); ctx.arc(a.x, a.y, 1.3, 0, Math.PI * 2); ctx.fill(); sig.mid = a; return; }
+    const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+    ctx.beginPath();
+    ctx.moveTo((sig.mid || a).x, (sig.mid || a).y);
+    ctx.quadraticCurveTo(a.x, a.y, mid.x, mid.y);
+    ctx.stroke();
+    sig.mid = mid;
   }
   sig.canvas.addEventListener("pointerdown", (e) => {
     if (!sig.ctx) sizeSig();
     e.preventDefault();
     sig.canvas.setPointerCapture && sig.canvas.setPointerCapture(e.pointerId);
     sig.drawing = true;
+    sig.mid = null;
     sig.last = sigPoint(e);
     inkLine(sig.last, sig.last);
     $("#sig-hint").hidden = true;
@@ -483,8 +496,8 @@ const CONFIG = {
   sig.canvas.addEventListener("pointermove", (e) => {
     if (!sig.drawing) return;
     const p = sigPoint(e);
-    const d = Math.hypot(p.x - sig.last.x, p.y - sig.last.y) * SIG_PX; // CSS px
-    if (d < 1) return;
+    const d = Math.hypot(p.x - sig.last.x, p.y - sig.last.y);
+    if (d < 1.5) return;
     inkLine(sig.last, p);
     sig.length += d;
     sig.last = p;
@@ -493,6 +506,10 @@ const CONFIG = {
   const endStroke = () => {
     if (!sig.drawing) return;
     sig.drawing = false;
+    // finish the smoothed curve all the way to the last point
+    if (sig.mid && sig.last && sig.ctx) {
+      sig.ctx.beginPath(); sig.ctx.moveTo(sig.mid.x, sig.mid.y); sig.ctx.lineTo(sig.last.x, sig.last.y); sig.ctx.stroke();
+    }
     if (!state.signed && sig.length > 0 && sig.length <= 60) {
       $("#sig-status").textContent = "Bit more… that's not a signature, that's a dot.";
     }
@@ -511,7 +528,7 @@ const CONFIG = {
     $("#rx-hint").textContent = on ? "Signature verified. Pharmacy satisfied." : "Signature required. The pharmacy is very strict.";
   }
   $("#sig-clear").addEventListener("click", () => {
-    if (sig.ctx) sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
+    if (sig.ctx) sig.ctx.clearRect(0, 0, sig.w || sig.canvas.width, sig.canvas.height);
     sig.length = 0;
     $("#sig-hint").hidden = false;
     setSigned(false);
@@ -521,9 +538,9 @@ const CONFIG = {
     if (!sig.ctx) sizeSig();
     sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
     sig.ctx.save();
-    sig.ctx.font = "8px 'Press Start 2P', monospace";
-    sig.ctx.fillStyle = "#2d4ea8";
-    sig.ctx.fillText(CONFIG.patientName, 13, sig.canvas.height - 14);
+    sig.ctx.font = "italic 600 30px 'Instrument Sans', system-ui, sans-serif";
+    sig.ctx.fillStyle = inkColor();
+    sig.ctx.fillText(CONFIG.patientName, 40, sig.canvas.getBoundingClientRect().height - 38, sig.w - 60);
     sig.ctx.restore();
     sig.length = 999;
     $("#sig-hint").hidden = true;
@@ -978,34 +995,49 @@ const CONFIG = {
 
   /* ---------- confetti (no library) ---------- */
   function confetti() {
-    // Low-res canvas scaled up with image-rendering: pixelated = chunky pixel confetti
-    const P = 4;
     const c = $("#confetti");
     const ctx = c.getContext("2d");
-    const W = Math.ceil(window.innerWidth / P), H = Math.ceil(window.innerHeight / P);
-    c.width = W; c.height = H;
-    const colors = ["#1fae93", "#6ee6c8", "#e8434b", "#3d6fd6", "#ffc93c", "#3fb34f", "#ff8ad8", "#ffffff"];
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const W = window.innerWidth, H = window.innerHeight;
+    c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const colors = ["#e10600", "#ff5e62", "#ffb35c", "#ffd56b", "#2fd27a", "#3dd6c6", "#edeae3"];
     const count = 90 + CONFIG.tone * 25;
-    const parts = Array.from({ length: count }, () => ({
-      x: W / 2 + (Math.random() - 0.5) * W * 0.3,
-      y: H * 0.35,
-      vx: (Math.random() - 0.5) * 3.5,
-      vy: -Math.random() * 3.5 - 1,
-      s: 1 + ((Math.random() * 2) | 0),
-      c: colors[(Math.random() * colors.length) | 0],
-      flip: Math.random() * 10,
-    }));
+    const parts = Array.from({ length: count }, (_, i) => {
+      const left = i % 2 === 0; // two cannons from the bottom corners
+      return {
+        x: left ? -10 : W + 10,
+        y: H * 0.78,
+        vx: (left ? 1 : -1) * (4 + Math.random() * 7),
+        vy: -(9 + Math.random() * 9),
+        w: 6 + Math.random() * 6,
+        h: 3 + Math.random() * 4,
+        r: Math.random() * Math.PI,
+        vr: (Math.random() - 0.5) * 0.35,
+        tilt: Math.random() * Math.PI,
+        c: colors[(Math.random() * colors.length) | 0],
+      };
+    });
     const t0 = performance.now();
+    let last = t0;
     (function tick(now) {
       const t = now - t0;
+      const k = Math.min(2, (now - last) / 16.67); last = now;
       ctx.clearRect(0, 0, W, H);
+      const fade = t > 3000 ? Math.max(0, 1 - (t - 3000) / 900) : 1;
       for (const p of parts) {
-        p.vy += 0.09; p.vx *= 0.99; p.x += p.vx; p.y += p.vy;
-        if (Math.floor(t / 120 + p.flip) % 4 === 0) continue; // twinkle
+        p.vy += 0.32 * k; p.vx *= Math.pow(0.985, k); p.vy *= Math.pow(0.99, k);
+        p.x += p.vx * k; p.y += p.vy * k; p.r += p.vr * k; p.tilt += 0.12 * k;
+        ctx.save();
+        ctx.globalAlpha = fade;
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.r);
+        ctx.scale(1, Math.cos(p.tilt)); // flutter
         ctx.fillStyle = p.c;
-        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
+        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
       }
-      if (t < 3800) requestAnimationFrame(tick); else ctx.clearRect(0, 0, W, H);
+      if (t < 3900) requestAnimationFrame(tick); else ctx.clearRect(0, 0, W, H);
     })(t0);
   }
 
