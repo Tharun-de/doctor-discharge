@@ -6,7 +6,7 @@
   <title>City General Hospital · Patient Admission</title>
   <meta name="description" content="Condition critical. Tap to begin treatment.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0f766e">
+  <meta name="theme-color" content="#2b2440">
 
   <!-- Social preview (WhatsApp / Telegram / X). Keep the patient name in sync with CONFIG.patientName in script.js -->
   <meta property="og:type" content="website">
@@ -26,10 +26,11 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Jersey+10&family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <div class="sky" aria-hidden="true"><span class="cloud c1"></span><span class="cloud c2"></span><span class="cloud c3"></span></div>
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="topbar">
@@ -90,12 +91,15 @@
             <span class="severity-label">Severity</span>
             <strong class="severity-value">CRITICAL</strong>
           </div>
-          <div class="meter" role="img" aria-label="Severity meter at 96 percent"><span style="--v: 96%"></span></div>
+          <div class="hp-row">
+            <span class="hp-label">Friendship HP</span>
+            <div class="hearts" id="hearts" role="img" aria-label="Friendship health: half a heart out of ten"></div>
+          </div>
           <p class="severity-note">Prognosis: excellent, <em>if</em> treated with one (1) meeting.</p>
         </div>
 
         <div class="actions">
-          <button type="button" class="btn btn-primary btn-lg" data-go="vitals">View vitals <span aria-hidden="true">→</span></button>
+          <button type="button" class="btn btn-primary btn-lg" data-go="vitals">View vitals <span class="arr" aria-hidden="true"></span></button>
         </div>
       </div>
     </section>
@@ -131,7 +135,7 @@
 
         <div class="actions center">
           <button type="button" class="btn btn-resus" id="resus-btn">⚡ Tap to resuscitate</button>
-          <button type="button" class="btn btn-primary btn-lg" id="to-rx" data-go="rx" hidden>Start treatment <span aria-hidden="true">→</span></button>
+          <button type="button" class="btn btn-primary btn-lg" id="to-rx" data-go="rx" hidden>Start treatment <span class="arr" aria-hidden="true"></span></button>
         </div>
       </div>
     </section>
@@ -175,7 +179,7 @@
         </div>
       </div>
       <div class="actions">
-        <button type="button" class="btn btn-primary btn-lg" id="to-discharge" data-go="discharge" disabled>Accept prescription <span aria-hidden="true">→</span></button>
+        <button type="button" class="btn btn-primary btn-lg" id="to-discharge" data-go="discharge" disabled>Accept prescription <span class="arr" aria-hidden="true"></span></button>
         <p class="hint" id="rx-hint">Signature required. The pharmacy is very strict.</p>
         <button type="button" class="btn-link sig-alt" id="sig-alt">Can't draw? Sign with a tap</button>
       </div>
@@ -260,6 +264,7 @@
     </section>
   </main>
 
+  <div class="terrain" aria-hidden="true"></div>
   <footer class="site-footer">
     Discharge approved by <span class="js-friend">Tharun</span> · Hospital policy: no ghosting <span class="muted">(not really)</span>
   </footer>

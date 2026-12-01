@@ -199,6 +199,21 @@ const CONFIG = {
   }
   initAdmission();
 
+  // Friendship HP: 10 pixel hearts, only half of one left
+  const HEART = [".XX.XX.", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."];
+  function heartSVG(kind) { // kind: full | half | empty
+    let out = "", body = "";
+    HEART.forEach((row, y) => [...row].forEach((c, x) => {
+      if (c !== "X") return;
+      for (const [dx, dy] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]) out += `<rect x="${x + 1 + dx}" y="${y + 1 + dy}" width="1" height="1"/>`;
+      const fill = kind === "full" || (kind === "half" && x < 3) ? "#e8434b" : "#5b4d72";
+      body += `<rect x="${x + 1}" y="${y + 1}" width="1" height="1" fill="${fill}"/>`;
+    }));
+    const shine = kind === "empty" ? "" : `<rect x="2" y="2" width="1" height="1" fill="#ffd1d3"/>`;
+    return `<svg viewBox="0 0 9 8" class="${kind === "half" ? "low" : ""}" aria-hidden="true"><g fill="#17122a">${out}</g>${body}${shine}</svg>`;
+  }
+  $("#hearts").innerHTML = heartSVG("half") + Array.from({ length: 9 }, () => heartSVG("empty")).join("");
+
   /* =====================================================================
      2. VITALS — ECG monitor
      ===================================================================== */
@@ -206,25 +221,29 @@ const CONFIG = {
     canvas: $("#ecg"),
     ctx: null, w: 0, h: 0, dpr: 1,
     mode: "dying", // dying -> flat -> normal
-    modeTime: 0, phase: 0, x: 0, lastY: null, raf: 0, lastTs: 0, speed: 110,
+    modeTime: 0, phase: 0, x: 0, lastY: null, raf: 0, lastTs: 0, speed: 37, // canvas px per second
     started: false,
   };
   let audio = null;
   let soundOn = false;
   let flatTone = null;
 
+  const ECG_PX = 3; // each canvas pixel = 3 CSS pixels
   function sizeECG() {
     const c = ecg.canvas;
     const r = c.getBoundingClientRect();
     if (!r.width) return;
-    ecg.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    ecg.w = r.width; ecg.h = r.height;
-    c.width = Math.round(r.width * ecg.dpr);
-    c.height = Math.round(r.height * ecg.dpr);
+    c.width = Math.max(1, Math.round(r.width / ECG_PX));
+    c.height = Math.max(1, Math.round(r.height / ECG_PX));
+    ecg.w = c.width; ecg.h = c.height;
     ecg.ctx = c.getContext("2d");
-    ecg.ctx.setTransform(ecg.dpr, 0, 0, ecg.dpr, 0, 0);
     ecg.x = 0; ecg.lastY = null;
     if (reduced()) drawStaticECG();
+  }
+  // Fill one pixel column between two y values: crisp, blocky trace
+  function plotCol(x, y0, y1) {
+    const a = Math.round(Math.min(y0, y1)), b = Math.round(Math.max(y0, y1));
+    ecg.ctx.fillRect(Math.floor(x), a, 1, b - a + 1);
   }
 
   const gauss = (p, mu, sig, amp) => amp * Math.exp(-((p - mu) ** 2) / (2 * sig * sig));
@@ -259,27 +278,17 @@ const CONFIG = {
     const dt = Math.min(0.05, ecg.lastTs ? (ts - ecg.lastTs) / 1000 : 0.016);
     ecg.lastTs = ts;
     const ctx = ecg.ctx;
-    const dx = ecg.speed * dt;
-    const steps = Math.max(1, Math.ceil(dx));
-    ctx.lineWidth = 2;
-    ctx.lineJoin = ctx.lineCap = "round";
-    ctx.strokeStyle = ecg.mode === "flat" ? "#f87171" : "#2ee88a";
-    ctx.shadowColor = ctx.strokeStyle;
-    ctx.shadowBlur = 6;
-    for (let i = 0; i < steps; i++) {
-      const sdt = dt / steps;
-      const v = sample(sdt);
-      const nx = ecg.x + dx / steps;
+    const subs = Math.max(1, Math.ceil(dt / 0.002)); // 2 ms samples so sharp R-waves are never skipped
+    const dx = (ecg.speed * dt) / subs;
+    for (let i = 0; i < subs; i++) {
+      const v = sample(dt / subs);
+      const nx = ecg.x + dx;
       const ny = yFor(v);
-      // erase ahead of the sweep
-      ctx.save(); ctx.shadowBlur = 0;
-      ctx.clearRect(nx, 0, 16, ecg.h);
-      ctx.restore();
-      if (ecg.lastY != null && nx > ecg.x) {
-        ctx.beginPath(); ctx.moveTo(ecg.x, ecg.lastY); ctx.lineTo(nx, ny); ctx.stroke();
-      }
+      ctx.clearRect(Math.floor(nx) + 1, 0, 6, ecg.h); // erase ahead of the sweep
+      ctx.fillStyle = ecg.mode === "flat" ? "#ff6b73" : "#5dff8f";
+      plotCol(nx, ecg.lastY == null ? ny : ecg.lastY, ny);
       ecg.x = nx; ecg.lastY = ny;
-      if (ecg.x >= ecg.w) { ecg.x = 0; ecg.lastY = null; ctx.clearRect(0, 0, 18, ecg.h); }
+      if (ecg.x >= ecg.w) { ecg.x = 0; ecg.lastY = null; ctx.clearRect(0, 0, 7, ecg.h); }
     }
     updateReadout();
   }
@@ -289,16 +298,17 @@ const CONFIG = {
     if (!ctx) return;
     ctx.clearRect(0, 0, ecg.w, ecg.h);
     const saveMode = ecg.mode, saveT = ecg.modeTime, savePh = ecg.phase;
-    ctx.lineWidth = 2;
-    ctx.strokeStyle = saveMode === "normal" ? "#2ee88a" : "#f87171";
-    ctx.beginPath();
-    const dt = 1 / ecg.speed;
+    ctx.fillStyle = saveMode === "normal" ? "#5dff8f" : "#ff6b73";
+    const sub = 6, dt = 1 / ecg.speed / sub;
     if (saveMode !== "normal") { ecg.mode = "dying"; ecg.modeTime = 0; ecg.phase = 0; }
-    for (let x = 0; x <= ecg.w; x++) {
-      const y = yFor(ecg.mode === "flat" ? 0 : sampleStatic(dt));
-      x ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    let last = null;
+    for (let x = 0; x < ecg.w; x++) {
+      for (let k = 0; k < sub; k++) {
+        const y = yFor(ecg.mode === "flat" ? 0 : sampleStatic(dt));
+        plotCol(x, last == null ? y : last, y);
+        last = y;
+      }
     }
-    ctx.stroke();
     ecg.mode = saveMode; ecg.modeTime = saveT; ecg.phase = savePh;
     updateReadout();
   }
@@ -434,49 +444,48 @@ const CONFIG = {
      ===================================================================== */
   const sig = { canvas: $("#sig"), ctx: null, w: 0, drawing: false, last: null, length: 0 };
 
+  const SIG_PX = 3; // chunky pixel ink
   function sizeSig() {
     const c = sig.canvas;
     const r = c.getBoundingClientRect();
     if (!r.width || Math.round(r.width) === sig.w) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
     // Keep any existing ink when the width changes
     let snapshot = null;
     if (sig.length && c.width) { snapshot = document.createElement("canvas"); snapshot.width = c.width; snapshot.height = c.height; snapshot.getContext("2d").drawImage(c, 0, 0); }
     sig.w = Math.round(r.width);
-    c.width = Math.round(r.width * dpr);
-    c.height = Math.round(r.height * dpr);
+    c.width = Math.max(1, Math.round(r.width / SIG_PX));
+    c.height = Math.max(1, Math.round(r.height / SIG_PX));
     sig.ctx = c.getContext("2d");
-    sig.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    sig.ctx.lineWidth = 2.6;
-    sig.ctx.lineCap = sig.ctx.lineJoin = "round";
-    sig.ctx.strokeStyle = "#1e3a8a";
-    if (snapshot) sig.ctx.drawImage(snapshot, 0, 0, snapshot.width / dpr, snapshot.height / dpr);
+    sig.ctx.imageSmoothingEnabled = false;
+    sig.ctx.fillStyle = "#2d4ea8";
+    if (snapshot) sig.ctx.drawImage(snapshot, 0, 0);
   }
   const sigPoint = (e) => {
     const r = sig.canvas.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX - r.left) / SIG_PX, y: (e.clientY - r.top) / SIG_PX };
   };
+  function inkLine(a, b) {
+    const n = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.y - a.y)));
+    for (let i = 0; i <= n; i++) {
+      const x = Math.round(a.x + ((b.x - a.x) * i) / n), y = Math.round(a.y + ((b.y - a.y) * i) / n);
+      sig.ctx.fillRect(x, y, 1, 1);
+    }
+  }
   sig.canvas.addEventListener("pointerdown", (e) => {
     if (!sig.ctx) sizeSig();
     e.preventDefault();
     sig.canvas.setPointerCapture && sig.canvas.setPointerCapture(e.pointerId);
     sig.drawing = true;
     sig.last = sigPoint(e);
-    sig.ctx.beginPath();
-    sig.ctx.arc(sig.last.x, sig.last.y, 1.2, 0, Math.PI * 2);
-    sig.ctx.fillStyle = "#1e3a8a";
-    sig.ctx.fill();
+    inkLine(sig.last, sig.last);
     $("#sig-hint").hidden = true;
   });
   sig.canvas.addEventListener("pointermove", (e) => {
     if (!sig.drawing) return;
     const p = sigPoint(e);
-    const d = Math.hypot(p.x - sig.last.x, p.y - sig.last.y);
-    if (d < 0.5) return;
-    sig.ctx.beginPath();
-    sig.ctx.moveTo(sig.last.x, sig.last.y);
-    sig.ctx.lineTo(p.x, p.y);
-    sig.ctx.stroke();
+    const d = Math.hypot(p.x - sig.last.x, p.y - sig.last.y) * SIG_PX; // CSS px
+    if (d < 1) return;
+    inkLine(sig.last, p);
     sig.length += d;
     sig.last = p;
     if (!state.signed && sig.length > 60) setSigned(true);
@@ -512,9 +521,9 @@ const CONFIG = {
     if (!sig.ctx) sizeSig();
     sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
     sig.ctx.save();
-    sig.ctx.font = "700 40px Caveat, cursive";
-    sig.ctx.fillStyle = "#1e3a8a";
-    sig.ctx.fillText(CONFIG.patientName, 40, sig.canvas.getBoundingClientRect().height - 42);
+    sig.ctx.font = "8px 'Press Start 2P', monospace";
+    sig.ctx.fillStyle = "#2d4ea8";
+    sig.ctx.fillText(CONFIG.patientName, 13, sig.canvas.height - 14);
     sig.ctx.restore();
     sig.length = 999;
     $("#sig-hint").hidden = true;
@@ -969,34 +978,32 @@ const CONFIG = {
 
   /* ---------- confetti (no library) ---------- */
   function confetti() {
+    // Low-res canvas scaled up with image-rendering: pixelated = chunky pixel confetti
+    const P = 4;
     const c = $("#confetti");
     const ctx = c.getContext("2d");
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const W = window.innerWidth, H = window.innerHeight;
-    c.width = W * dpr; c.height = H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const colors = ["#0f766e", "#14b8a6", "#dc2626", "#2563eb", "#facc15", "#16a34a", "#f472b6"];
+    const W = Math.ceil(window.innerWidth / P), H = Math.ceil(window.innerHeight / P);
+    c.width = W; c.height = H;
+    const colors = ["#1fae93", "#6ee6c8", "#e8434b", "#3d6fd6", "#ffc93c", "#3fb34f", "#ff8ad8", "#ffffff"];
     const count = 90 + CONFIG.tone * 25;
     const parts = Array.from({ length: count }, () => ({
       x: W / 2 + (Math.random() - 0.5) * W * 0.3,
       y: H * 0.35,
-      vx: (Math.random() - 0.5) * 14,
-      vy: -Math.random() * 14 - 4,
-      w: 6 + Math.random() * 6, h: 8 + Math.random() * 8,
-      r: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+      vx: (Math.random() - 0.5) * 3.5,
+      vy: -Math.random() * 3.5 - 1,
+      s: 1 + ((Math.random() * 2) | 0),
       c: colors[(Math.random() * colors.length) | 0],
+      flip: Math.random() * 10,
     }));
     const t0 = performance.now();
     (function tick(now) {
       const t = now - t0;
       ctx.clearRect(0, 0, W, H);
       for (const p of parts) {
-        p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        ctx.save();
-        ctx.globalAlpha = Math.max(0, 1 - t / 3800);
-        ctx.translate(p.x, p.y); ctx.rotate(p.r);
-        ctx.fillStyle = p.c; ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * Math.abs(Math.cos(p.r * 2)) + 1);
-        ctx.restore();
+        p.vy += 0.09; p.vx *= 0.99; p.x += p.vx; p.y += p.vy;
+        if (Math.floor(t / 120 + p.flip) % 4 === 0) continue; // twinkle
+        ctx.fillStyle = p.c;
+        ctx.fillRect(Math.round(p.x), Math.round(p.y), p.s, p.s);
       }
       if (t < 3800) requestAnimationFrame(tick); else ctx.clearRect(0, 0, W, H);
     })(t0);
