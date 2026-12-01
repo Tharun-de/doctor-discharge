@@ -6,7 +6,7 @@
   <title>City General Hospital · Patient Admission</title>
   <meta name="description" content="Condition critical. Tap to begin treatment.">
   <meta name="robots" content="noindex, nofollow">
-  <meta name="theme-color" content="#0e0f13">
+  <meta name="theme-color" content="#ffffff">
 
   <!-- Social preview (link previews in chat apps). Keep the patient name in sync with CONFIG.patientName in script.js -->
   <meta property="og:type" content="website">
@@ -26,7 +26,7 @@
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f766e'/%3E%3Cpath d='M26 14h12v12h12v12H38v12H26V38H14V26h12z' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@500;600&family=Instrument+Sans:ital,wght@0,400;0,600;0,700;1,600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Caveat:wght@500;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -67,6 +67,16 @@
             <h1 id="h-admission" data-focus tabindex="-1">Patient Admission</h1>
           </div>
           <span class="badge badge-critical"><span class="pulse-dot"></span>Critical</span>
+        </div>
+
+        <div class="wristband" aria-hidden="true">
+          <span class="wb-snap"></span>
+          <div class="wb-body">
+            <span class="wb-name js-patient">Dr</span>
+            <span class="wb-meta">CGH-404-GHOST · Ward: Friendship ICU · Allergy: plans</span>
+          </div>
+          <span class="wb-code"></span>
+          <span class="wb-snap"></span>
         </div>
 
         <dl class="chart-grid">
@@ -251,6 +261,7 @@
     <section class="screen" id="screen-done" aria-labelledby="h-done" hidden>
       <div class="card done-card" id="done-card">
         <div class="stamp-wrap"><div class="stamp" id="stamp" aria-hidden="true">Discharged</div></div>
+        <p class="eyebrow eyebrow-center">Form CGH-100 · Discharge summary</p>
         <h2 id="h-done" data-focus tabindex="-1">Patient discharged</h2>
         <p class="summary" id="summary"></p>
         <dl class="summary-grid" id="summary-grid"></dl>
@@ -263,13 +274,12 @@
     </section>
   </main>
 
-  <footer class="titleblock">
-    <dl class="tb-grid">
-      <div><dt>Approved by</dt><dd>Dr. <span class="js-friend">Tharun</span></dd></div>
-      <div><dt>Ward</dt><dd>Friendship ICU</dd></div>
-      <div class="tb-wide"><dt>Hospital policy</dt><dd>No ghosting</dd></div>
-    </dl>
-    <p class="tb-sign">City General Hospital <span class="muted">(not a real hospital)</span></p>
+  <footer class="site-footer">
+    <div class="foot-inner">
+      <span class="brand-logo" aria-hidden="true"></span>
+      <p><strong>City General Hospital</strong> · Dept. of Friendship Medicine<br>
+      Discharge approved by Dr. <span class="js-friend">Tharun</span> · Policy: no ghosting · <span class="muted">Not a real hospital</span></p>
+    </div>
   </footer>
 
   <canvas id="confetti" aria-hidden="true"></canvas>

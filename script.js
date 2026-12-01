@@ -129,6 +129,7 @@ const CONFIG = {
 
   /* ---------- static text ---------- */
   $$(".js-friend").forEach((el) => (el.textContent = CONFIG.friendName));
+  $$(".js-patient").forEach((el) => (el.textContent = CONFIG.patientName));
   document.title = `City General Hospital · Patient ${CONFIG.patientName}`;
 
   function tickClock() {
@@ -215,7 +216,7 @@ const CONFIG = {
   let soundOn = false;
   let flatTone = null;
 
-  const ECG_GREEN = "#2fd27a", ECG_RED = "#ff2b1c";
+  const ECG_GREEN = "#3ee6a8", ECG_RED = "#ff5a5f";
   function sizeECG() {
     const c = ecg.canvas;
     const r = c.getBoundingClientRect();
@@ -447,7 +448,7 @@ const CONFIG = {
      ===================================================================== */
   const sig = { canvas: $("#sig"), ctx: null, w: 0, drawing: false, last: null, length: 0 };
 
-  const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#edeae3";
+  const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1d3c8f";
   function sizeSig() {
     const c = sig.canvas;
     const r = c.getBoundingClientRect();
@@ -537,7 +538,7 @@ const CONFIG = {
     if (!sig.ctx) sizeSig();
     sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
     sig.ctx.save();
-    sig.ctx.font = "italic 600 30px 'Instrument Sans', system-ui, sans-serif";
+    sig.ctx.font = "700 40px Caveat, 'Segoe Script', cursive";
     sig.ctx.fillStyle = inkColor();
     sig.ctx.fillText(CONFIG.patientName, 40, sig.canvas.getBoundingClientRect().height - 38, sig.w - 60);
     sig.ctx.restore();
@@ -982,7 +983,7 @@ const CONFIG = {
     const W = window.innerWidth, H = window.innerHeight;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const colors = ["#e10600", "#ff5e62", "#ffb35c", "#ffd56b", "#2fd27a", "#3dd6c6", "#edeae3"];
+    const colors = ["#0f766e", "#14b8a6", "#5eead4", "#2563eb", "#93c5fd", "#f97366", "#fbbf24", "#1e3a5f"];
     const count = 90 + CONFIG.tone * 25;
     const parts = Array.from({ length: count }, (_, i) => {
       const left = i % 2 === 0; // two cannons from the bottom corners
