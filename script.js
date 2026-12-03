@@ -4,20 +4,21 @@
    in index.html so link previews show the right name.
    ===================================================================== */
 const CONFIG = {
-  patientName: "Dr",                     // her name
+  patientName: "Keerthi",                // her name
   friendName: "Tharun",                  // you
   lastMetDate: "never",                  // YYYY-MM-DD, or "never"
   tone: 5,                               // 1 (soft) … 5 (full chaos)
 
   // Telegram bot — paste real values here (see README). Leave as-is to disable.
-  telegramBotToken: "PASTE_YOUR_BOT_TOKEN_HERE",
-  telegramChatId: "PASTE_YOUR_CHAT_ID_HERE",
+  telegramBotToken: "9028196284:AAFztL1KX68xp4G-Jgi0r6V-mkLQhaRvgu8", // same bot as the Jay site. Revoke in @BotFather after the prank.
+  telegramChatId: "6491998565",
 
   autoBookSeconds: 60,                   // "no reply detected" banner after this many seconds
   defaultSlot: { weekday: 6, time: "17:00", label: "5 PM", plan: "chai" }, // 6 = Saturday
   meetingHours: 2,
   timezone: "Asia/Kolkata",
   monthsAhead: 6,                        // how far ahead the calendar goes
+  lastBookableDate: "2026-12-31",        // nothing after this can be picked (YYYY-MM-DD, or "" for no limit)
 
   times: [
     { id: "morning", label: "Morning", time: "10:00" },
@@ -116,6 +117,7 @@ const CONFIG = {
       li.classList.toggle("is-current", i === idx);
       if (i === idx) li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
     });
+    $("#step-now").textContent = Math.min(idx + 1, 4);
     window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" });
     const h = $(`#screen-${name} [data-focus]`);
     if (h) h.focus({ preventScroll: true });
@@ -131,13 +133,6 @@ const CONFIG = {
   $$(".js-friend").forEach((el) => (el.textContent = CONFIG.friendName));
   $$(".js-patient").forEach((el) => (el.textContent = CONFIG.patientName));
   document.title = `City General Hospital · Patient ${CONFIG.patientName}`;
-
-  function tickClock() {
-    const d = new Date();
-    $("#clock").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  }
-  tickClock();
-  setInterval(tickClock, 15000);
 
   /* =====================================================================
      1. ADMISSION
@@ -157,7 +152,6 @@ const CONFIG = {
       /^never$/i.test(String(CONFIG.lastMetDate)) ? "Last seen with friend: <strong>never</strong>" : `Last seen with friend <strong>${daysText} ago</strong>`,
     ];
     if (CONFIG.tone >= 4) symptoms.push("Leaves messages on “seen” with zero remorse");
-    if (CONFIG.tone >= 5) symptoms.push("Claims to be “on call” for 11 months straight");
 
     const list = $("#symptom-list");
     list.innerHTML = symptoms
@@ -197,7 +191,51 @@ const CONFIG = {
     };
     setTimeout(typeNext, 250);
   }
-  initAdmission();
+
+  /* =====================================================================
+     0. INTRO: five missed calls light up, then "code red"
+     ===================================================================== */
+  const intro = $("#intro");
+  const behind = [$(".topbar"), $(".steps"), $("#main"), $(".titleblock")];
+  let introDone = false;
+
+  function closeIntro() {
+    if (introDone) return;
+    introDone = true;
+    intro.classList.add("leaving");
+    behind.forEach((el) => el && (el.inert = false));
+    document.body.classList.remove("intro-on");
+    setTimeout(() => { intro.hidden = true; }, reduced() ? 50 : 900);
+    initAdmission();
+    $("#h-admission").focus({ preventScroll: true });
+  }
+
+  function runIntro() {
+    const btn = $("#intro-btn");
+    const sub = $("#intro-sub");
+    btn.disabled = true;
+    if (reduced()) { closeIntro(); return; }
+    const pods = $$("#intro .pod");
+    let n = 0;
+    const lightNext = () => {
+      pods[n].classList.add("on");
+      n++;
+      sub.textContent = n === 1 ? "1 missed call…" : `${n} missed calls…`;
+      if (n < pods.length) setTimeout(lightNext, 520);
+      else setTimeout(() => {
+        pods.forEach((p) => p.classList.remove("on"));
+        $("#intro-title").classList.add("go");
+        sub.textContent = "Patient admitted. Treatment starts now.";
+        setTimeout(closeIntro, 1100);
+      }, 650 + Math.random() * 500);
+    };
+    setTimeout(lightNext, 300);
+  }
+
+  behind.forEach((el) => el && (el.inert = true));
+  document.body.classList.add("intro-on");
+  $("#intro-btn").addEventListener("click", runIntro);
+  $("#intro-skip").addEventListener("click", closeIntro);
 
   // Friendship HP bar: fills to 0.5/10 once the card has settled
   requestAnimationFrame(() => setTimeout(() => $("#hp-track").classList.add("is-in"), 60));
@@ -216,7 +254,7 @@ const CONFIG = {
   let soundOn = false;
   let flatTone = null;
 
-  const ECG_GREEN = "#3ee6a8", ECG_RED = "#ff5a5f";
+  const ECG_GREEN = "#9fe3c9", ECG_RED = "#ff8fab";
   function sizeECG() {
     const c = ecg.canvas;
     const r = c.getBoundingClientRect();
@@ -344,6 +382,8 @@ const CONFIG = {
   function setMode(mode) {
     ecg.mode = mode;
     ecg.modeTime = 0;
+    const m = $(".mascot-vitals");
+    if (m) m.dataset.mood = mode === "flat" ? "dead" : mode === "normal" ? "happy" : "worried";
     const alarm = $("#mon-alarm");
     if (mode === "flat") {
       alarm.textContent = "● ASYSTOLE";
@@ -418,7 +458,7 @@ const CONFIG = {
     const b = e.currentTarget;
     if (ecg.mode === "normal") return;
     b.disabled = true;
-    b.textContent = "⚡ Charging 200J… CLEAR!";
+    b.textContent = "Charging 200J… CLEAR!";
     setTimeout(() => {
       $("#monitor").classList.add("shock");
       setTimeout(() => $("#monitor").classList.remove("shock"), 400);
@@ -448,7 +488,7 @@ const CONFIG = {
      ===================================================================== */
   const sig = { canvas: $("#sig"), ctx: null, w: 0, drawing: false, last: null, length: 0 };
 
-  const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue("--ink").trim() || "#1d3c8f";
+  const inkColor = () => getComputedStyle(document.documentElement).getPropertyValue("--sig-ink").trim() || "#3b5bdb";
   function sizeSig() {
     const c = sig.canvas;
     const r = c.getBoundingClientRect();
@@ -538,7 +578,7 @@ const CONFIG = {
     if (!sig.ctx) sizeSig();
     sig.ctx.clearRect(0, 0, sig.canvas.width, sig.canvas.height);
     sig.ctx.save();
-    sig.ctx.font = "700 40px Caveat, 'Segoe Script', cursive";
+    sig.ctx.font = "40px 'Patrick Hand', 'Comic Sans MS', cursive";
     sig.ctx.fillStyle = inkColor();
     sig.ctx.fillText(CONFIG.patientName, 40, sig.canvas.getBoundingClientRect().height - 38, sig.w - 60);
     sig.ctx.restore();
@@ -558,7 +598,17 @@ const CONFIG = {
      ===================================================================== */
   const cal = { view: null, fakeCache: new Map() };
   const minMonth = () => new Date(today().getFullYear(), today().getMonth(), 1);
-  const maxMonth = () => new Date(today().getFullYear(), today().getMonth() + CONFIG.monthsAhead, 1);
+  const lastBookable = () => {
+    if (!CONFIG.lastBookableDate) return null;
+    const [y, m, d] = CONFIG.lastBookableDate.split("-").map(Number);
+    const end = new Date(y, m - 1, d);
+    return end >= today() ? end : null; // limit already passed: ignore it rather than lock her out
+  };
+  const maxMonth = () => {
+    const end = lastBookable();
+    if (end) return new Date(end.getFullYear(), end.getMonth(), 1);
+    return new Date(today().getFullYear(), today().getMonth() + CONFIG.monthsAhead, 1);
+  };
 
   // Deterministic "busy" dates per month, so they don't jump around on re-render.
   function fakeDates(year, month) {
@@ -600,7 +650,8 @@ const CONFIG = {
     for (let d = 1; d <= last; d++) {
       const date = new Date(y, m, d);
       const key = ymd(date);
-      const past = date < t;
+      const end = lastBookable();
+      const past = date < t || (end && date > end);
       const fake = !past && fakes.get(key);
       const cls = ["day"];
       if (+date === +t) cls.push("is-today");
@@ -755,8 +806,8 @@ const CONFIG = {
   /* ---------- Telegram ---------- */
   function telegramText(b) {
     return [
-      "🏥 DISCHARGE BOOKED",
-      `Patient: ${b.name}`,
+      `🩺 FROM ${String(b.name).toUpperCase()}: she booked the meet!`,
+      `(Doctor discharge site · Patient: ${b.name})`,
       `Date: ${fmtFull(b.date)}`,
       `Time: ${b.time.label}`,
       `Plan: ${b.plan.label}`,
@@ -871,6 +922,15 @@ const CONFIG = {
   function showDone(b, outcome) {
     const when = `${fmtLong(b.date)}, ${b.time.label}`;
     $("#summary").textContent = `${when}, ${b.plan.label}. Report to ${CONFIG.friendName}. No take-backs.`;
+    const tl = b.time.label;
+    const timePhrase = /^\d/.test(tl) ? `at ${tl}` : `in the ${tl.toLowerCase()}`;
+    const seeYou = $("#see-you");
+    seeYou.textContent = "";
+    seeYou.append("Okay, let's see you on ");
+    const hl = document.createElement("span");
+    hl.className = "hl";
+    hl.textContent = `${fmtLong(b.date)} ${timePhrase}`;
+    seeYou.append(hl, " 👋");
     const rows = [
       ["Patient", b.name],
       ["Date", fmtLong(b.date)],
@@ -976,6 +1036,43 @@ const CONFIG = {
   });
 
   /* ---------- confetti (no library) ---------- */
+  function pillPath(ctx, x, y, w, h) {
+    const r = h / 2;
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.lineTo(x + w - r, y);
+    ctx.arc(x + w - r, y + r, r, -Math.PI / 2, Math.PI / 2);
+    ctx.lineTo(x + r, y + h);
+    ctx.arc(x + r, y + r, r, Math.PI / 2, -Math.PI / 2);
+    ctx.closePath();
+  }
+  function drawBit(ctx, p) {
+    const w = p.w, h = p.h;
+    ctx.lineWidth = 1.6;
+    ctx.strokeStyle = "#2b2d42";
+    if (p.k === "cap") {
+      ctx.save(); pillPath(ctx, -w / 2, -h / 2, w, h); ctx.clip();
+      ctx.fillStyle = p.c; ctx.fillRect(-w / 2, -h / 2, w / 2, h);
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, -h / 2, w / 2, h);
+      ctx.restore();
+      pillPath(ctx, -w / 2, -h / 2, w, h); ctx.stroke();
+    } else if (p.k === "aid") {
+      pillPath(ctx, -w * 0.6, -h / 2, w * 1.2, h);
+      ctx.fillStyle = "#ffd7b5"; ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#ffe9d6"; ctx.fillRect(-w * 0.15, -h / 2 + 1.5, w * 0.3, h - 3);
+    } else if (p.k === "tab") {
+      ctx.beginPath(); ctx.arc(0, 0, h * 0.75, 0, Math.PI * 2);
+      ctx.fillStyle = p.c; ctx.fill(); ctx.stroke();
+    } else {
+      const a = h * 0.45, b = h * 1.3;
+      ctx.fillStyle = p.c;
+      ctx.beginPath();
+      ctx.rect(-a, -b, a * 2, b * 2); ctx.rect(-b, -a, b * 2, a * 2);
+      ctx.fill("nonzero");
+      ctx.strokeRect(-a, -b, a * 2, b * 2);
+    }
+  }
+
   function confetti() {
     const c = $("#confetti");
     const ctx = c.getContext("2d");
@@ -983,7 +1080,8 @@ const CONFIG = {
     const W = window.innerWidth, H = window.innerHeight;
     c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const colors = ["#0f766e", "#14b8a6", "#5eead4", "#2563eb", "#93c5fd", "#f97366", "#fbbf24", "#1e3a5f"];
+    const colors = ["#ff8fab", "#ff5c86", "#9fe3c9", "#ffe28a", "#b9dcff", "#d9ccff", "#ffd7b5"];
+    const kinds = ["cap", "cap", "cap", "tab", "plus", "aid"];
     const count = 90 + CONFIG.tone * 25;
     const parts = Array.from({ length: count }, (_, i) => {
       const left = i % 2 === 0; // two cannons from the bottom corners
@@ -992,8 +1090,9 @@ const CONFIG = {
         y: H * 0.78,
         vx: (left ? 1 : -1) * (4 + Math.random() * 7),
         vy: -(9 + Math.random() * 9),
-        w: 6 + Math.random() * 6,
-        h: 3 + Math.random() * 4,
+        w: 16 + Math.random() * 10,
+        h: 7 + Math.random() * 3,
+        k: kinds[(Math.random() * kinds.length) | 0],
         r: Math.random() * Math.PI,
         vr: (Math.random() - 0.5) * 0.35,
         tilt: Math.random() * Math.PI,
@@ -1015,8 +1114,7 @@ const CONFIG = {
         ctx.translate(p.x, p.y);
         ctx.rotate(p.r);
         ctx.scale(1, Math.cos(p.tilt)); // flutter
-        ctx.fillStyle = p.c;
-        ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        drawBit(ctx, p);
         ctx.restore();
       }
       if (t < 3900) requestAnimationFrame(tick); else ctx.clearRect(0, 0, W, H);
